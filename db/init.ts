@@ -73,9 +73,19 @@ export async function initPgliteDb(pg: any) {
       console.warn("[init] views error:", e?.message);
     }
 
-    // 4. Seed default languages
+    // 4. Seed default languages & app_settings
     try {
       await pg.exec(`
+        CREATE TABLE IF NOT EXISTS app_settings (
+          key text PRIMARY KEY,
+          value jsonb NOT NULL,
+          updated_at timestamptz NOT NULL DEFAULT now()
+        );
+
+        INSERT INTO app_settings (key, value)
+        VALUES ('parts_auto_promote', '{"enabled": false, "threshold": 3}'::jsonb)
+        ON CONFLICT (key) DO NOTHING;
+
         INSERT INTO languages (code, name, native_name, is_active, sort_order)
         VALUES 
           ('am', 'Amharic', 'አማርኛ', true, 1),

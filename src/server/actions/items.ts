@@ -2,10 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { reportItems, surveyReports } from "~db/schema";
+import {
+  partTranslations,
+  parts,
+  reportItems,
+  surveyReports,
+} from "~db/schema";
 import { requireUser } from "@/server/permissions";
 import { withActor, type Tx } from "@/server/audit";
 import { newItemSchema } from "@/lib/zod";
+import {
+  countMatchingUnmatchedItemsTx,
+  findMatchingCatalogPartIdTx,
+  getAutoPromoteSettings,
+  promoteCustomPartTx,
+} from "@/server/parts-promotion";
 
 async function ensureEditable(tx: Tx, reportId: string) {
   const [r] = await tx
@@ -46,12 +57,104 @@ export async function addItem(input: unknown) {
   const user = await requireUser();
   const data = newItemSchema.parse(input);
 
+  const cleanedNames: Record<string, string> = {};
+  for (const [lang, val] of Object.entries(data.names)) {
+    const trimmed = val.trim();
+    if (trimmed) cleanedNames[lang] = trimmed;
+  }
+
+  const enName = cleanedNames.en ?? "";
+  const amName = cleanedNames.am ?? "";
+
+  if (!data.partId && Object.keys(cleanedNames).length === 0) {
+    throw new Error("Part name is required");
+  }
+
   const row = await withActor(
-    { id: user.id, email: user.email },
+    { id: user.id, email: user.email ?? "system@awash.local" },
     async (tx) => {
       const r = await ensureEditable(tx, data.reportId);
       if (r.surveyorId !== user.id && user.role === "surveyor") {
         throw new Error("Forbidden");
+      }
+
+      let resolvedPartId: string | null = data.partId;
+      let resolvedNames: Record<string, string> = { ...cleanedNames };
+
+      if (!resolvedPartId) {
+        // 1. Always reuse an existing catalog part if one already matches the typed name
+        const matchedPartId = await findMatchingCatalogPartIdTx(tx, {
+          en: enName,
+          am: amName,
+        });
+
+        if (matchedPartId) {
+          resolvedPartId = matchedPartId;
+          await tx
+            .update(parts)
+            .set({
+              isActive: true,
+              usageCount: sql`${parts.usageCount} + 1`,
+              updatedAt: new Date(),
+            })
+            .where(eq(parts.id, matchedPartId));
+
+          for (const [lang, name] of Object.entries(cleanedNames)) {
+            if (lang === "en" || lang === "am" || lang === "om") {
+              await tx
+                .insert(partTranslations)
+                .values({ partId: matchedPartId, lang, name })
+                .onConflictDoNothing();
+            }
+          }
+
+          const storedTranslations = await tx
+            .select({
+              lang: partTranslations.lang,
+              name: partTranslations.name,
+            })
+            .from(partTranslations)
+            .where(eq(partTranslations.partId, matchedPartId));
+
+          const merged: Record<string, string> = {};
+          for (const t of storedTranslations) {
+            merged[t.lang] = t.name;
+          }
+          for (const [lang, name] of Object.entries(cleanedNames)) {
+            if (!merged[lang]) merged[lang] = name;
+          }
+          resolvedNames = merged;
+        } else {
+          // 2. Check Auto-promote setting & usage frequency threshold
+          const autoPromote = await getAutoPromoteSettings(tx);
+          if (autoPromote.enabled) {
+            const existingUnmatchedCount = await countMatchingUnmatchedItemsTx(
+              tx,
+              { en: enName, am: amName },
+            );
+            const totalFrequency = existingUnmatchedCount + 1;
+
+            if (totalFrequency >= autoPromote.threshold) {
+              const promoted = await promoteCustomPartTx(tx, {
+                en: enName,
+                am: amName,
+                om: cleanedNames.om,
+                actorId: user.id,
+                extraCount: 1,
+              });
+              resolvedPartId = promoted.id;
+              resolvedNames = promoted.names;
+            }
+          }
+        }
+      } else {
+        await tx
+          .update(parts)
+          .set({
+            usageCount: sql`${parts.usageCount} + 1`,
+            updatedAt: new Date(),
+          })
+          .where(eq(parts.id, resolvedPartId));
       }
 
       const [{ nextPos }] = await tx
@@ -72,8 +175,8 @@ export async function addItem(input: unknown) {
           reportId: data.reportId,
           action: data.action,
           position: nextPos,
-          partId: data.partId,
-          names: data.names,
+          partId: resolvedPartId,
+          names: resolvedNames,
           isRecovery: data.action === "replace" ? data.isRecovery : false,
           quantity: data.quantity,
           remark: data.remark ?? null,
@@ -87,6 +190,8 @@ export async function addItem(input: unknown) {
   );
 
   revalidatePath(`/reports/${data.reportId}`);
+  revalidatePath("/[locale]/admin/parts", "page");
+  revalidatePath("/[locale]/admin/custom-parts", "page");
   return row;
 }
 

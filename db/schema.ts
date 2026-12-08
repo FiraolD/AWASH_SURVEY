@@ -150,9 +150,16 @@ export const users = pgTable("users", {
     actorIdx:  index("audit_log_actor_idx").on(t.actorId, t.at),
   }));
   
+  export const appSettings = pgTable("app_settings", {
+    key: text("key").primaryKey(),
+    value: jsonb("value").$type<Record<string, unknown>>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+
   export type AuditEntry = typeof auditLog.$inferSelect;
 
   export type ReportItem = InferSelectModel<typeof reportItems>;
 export type SurveyReport = InferSelectModel<typeof surveyReports>;
 // Add this to the bottom of db/schema.ts
 export type User = InferSelectModel<typeof users>;
+export type AppSetting = InferSelectModel<typeof appSettings>;

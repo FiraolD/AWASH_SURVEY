@@ -221,12 +221,25 @@ export function ReportForm({
             origin: optimistic.origin as ItemOrigin | null,
           });
           setItems((prev) =>
-            prev.map((it) => (it.id === optimistic.id ? { ...it, id: saved.id } : it)),
+            prev.map((it) =>
+              it.id === optimistic.id
+                ? { ...it, id: saved.id, partId: saved.partId, names: saved.names }
+                : it,
+            ),
           );
+          if (!("id" in hit) && q.trim()) {
+            try {
+              const res = await fetch(`/api/parts/search?q=${encodeURIComponent(q)}&limit=40`);
+              const json = await res.json();
+              setHits(json.items ?? []);
+            } catch {
+              // ignore search refresh error
+            }
+          }
           toast.success(
             tr(
-              `"${hit.names.am ?? hit.names.en}" ተጨምሯል`,
-              `"${hit.names.en ?? hit.names.am}" added`,
+              `"${hit.names.am || hit.names.en}" ተጨምሯል`,
+              `"${hit.names.en || hit.names.am}" added`,
             ),
           );
         } catch (err) {
@@ -235,14 +248,30 @@ export function ReportForm({
         }
       });
     },
-    [items, report.id, readonly, snapshot, tr],
+    [items, q, report.id, readonly, snapshot, tr],
   );
 
   const askReplace = (hit: PartHit) => setConditionFor({ kind: "search", hit, action: "replace" });
   const askRepair = (hit: PartHit) => setConditionFor({ kind: "search", hit, action: "repair" });
-  
-  const askCustomReplace = () => setConditionFor({ kind: "custom", action: "replace" });
-  const askCustomRepair = () => setConditionFor({ kind: "custom", action: "repair" });
+
+  const askCustomReplace = () => {
+    if (!custom.en.trim() && !custom.am.trim()) {
+      toast.error(
+        tr("እባክዎ ቢያንስ የእንግሊዝኛ ወይም የአማርኛ ስም ያስገቡ", "Please enter an English or Amharic part name"),
+      );
+      return;
+    }
+    setConditionFor({ kind: "custom", action: "replace" });
+  };
+  const askCustomRepair = () => {
+    if (!custom.en.trim() && !custom.am.trim()) {
+      toast.error(
+        tr("እባክዎ ቢያንስ የእንግሊዝኛ ወይም የአማርኛ ስም ያስገቡ", "Please enter an English or Amharic part name"),
+      );
+      return;
+    }
+    setConditionFor({ kind: "custom", action: "repair" });
+  };
 
   const handleToggleSelect = (id: string, e: React.MouseEvent) => {
     const next = new Set(selection);
@@ -420,7 +449,10 @@ export function ReportForm({
         remark: values.remark,
       });
     } else if (conditionFor.kind === "custom") {
-      addPart({ names: custom, partId: null }, conditionFor.action, {
+      const cleanedNames: Record<string, string> = {};
+      if (custom.en.trim()) cleanedNames.en = custom.en.trim();
+      if (custom.am.trim()) cleanedNames.am = custom.am.trim();
+      addPart({ names: cleanedNames, partId: null }, conditionFor.action, {
         condition: values.condition,
         origin: values.origin,
         isRecovery: values.isSalvage,
@@ -773,7 +805,7 @@ export function ReportForm({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold flex items-baseline gap-1.5">
-                        <span>{h.names.am ?? h.names.en}</span>
+                        <span>{h.names.am || h.names.en}</span>
                         {h.names.en && h.names.am && (
                           <span className="text-xs text-[color:var(--mut)]">/ {h.names.en}</span>
                         )}
@@ -813,6 +845,12 @@ export function ReportForm({
                   className="font-ethiopic"
                 />
               </div>
+              <p className="mt-1.5 text-[11px] text-[color:var(--mut)]">
+                {tr(
+                  "በእጅ የሚጨመሩ እቃዎች በቋሚነት በስርዓቱ የእቃዎች ዝርዝር (catalogue) ውስጥ ይቀመጣሉ።",
+                  "Manually added parts are saved permanently in the parts catalogue.",
+                )}
+              </p>
               <div className="mt-2 flex gap-2">
                 <Button variant="outline-danger" size="sm" onClick={askCustomReplace}>
                   + {tr("መተኪያ", "Replace")}
@@ -1026,9 +1064,9 @@ export function ReportForm({
           if (!conditionFor) return "";
           if (conditionFor.kind === "search") {
             return (
-              conditionFor.hit.names[locale] ??
-              conditionFor.hit.names.en ??
-              conditionFor.hit.names.am ??
+              conditionFor.hit.names[locale] ||
+              conditionFor.hit.names.en ||
+              conditionFor.hit.names.am ||
               ""
             );
           }
@@ -1036,7 +1074,7 @@ export function ReportForm({
             return custom[locale as "en" | "am"] || custom.en || custom.am;
           }
           if (conditionFor.kind === "edit") {
-            return conditionFor.item.names.am ?? conditionFor.item.names.en;
+            return conditionFor.item.names.am || conditionFor.item.names.en;
           }
           if (conditionFor.kind === "bulk-move") {
             const n = conditionFor.ids.length;
@@ -1218,7 +1256,7 @@ function ItemList({
 
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold flex items-baseline gap-1.5">
-                    <span>{it.names.am ?? it.names.en}</span>
+                    <span>{it.names.am || it.names.en}</span>
                     {it.names.en && it.names.am && (
                       <span className="text-xs text-[color:var(--mut)]">/ {it.names.en}</span>
                     )}

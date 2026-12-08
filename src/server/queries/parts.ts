@@ -109,3 +109,15 @@ export async function listPartsPaged(opts: {
   
     return { rows: rows.rows, total: count, page, pageSize };
   }
+
+export async function getAutoPromoteConfigAndStats() {
+  const { getAutoPromoteSettings, getUnmatchedCustomPartsStats } = await import(
+    "@/server/parts-promotion"
+  );
+  const settings = await getAutoPromoteSettings();
+  const stats = await getUnmatchedCustomPartsStats(settings.threshold);
+  return {
+    ...settings,
+    ...stats,
+  };
+}

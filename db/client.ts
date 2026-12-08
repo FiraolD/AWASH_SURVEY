@@ -46,7 +46,13 @@ if (!dbInstance) {
   if (!globalForDb.pglite) {
     const dataDir = path.join(process.cwd(), ".data", "pglite");
     try {
-      fs.mkdirSync(dataDir, { recursive: true });
+      fs.mkdirSync(path.dirname(dataDir), { recursive: true });
+      if (
+        fs.existsSync(dataDir) &&
+        !fs.existsSync(path.join(dataDir, "global", "pg_control"))
+      ) {
+        fs.rmSync(dataDir, { recursive: true, force: true });
+      }
     } catch {
       // Ignore
     }
