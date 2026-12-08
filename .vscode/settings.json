@@ -1,4 +1,3 @@
 {
-    "DockerRun.DisableAutoGenerateConfig": true,
-    "python.terminal.useEnvFile": true
+    "DockerRun.DisableAutoGenerateConfig": true
 }

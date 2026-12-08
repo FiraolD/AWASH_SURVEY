@@ -5,8 +5,6 @@ import { SAMPLE_PARTS } from "./seed/parts.sample";
 
 export async function initPgliteDb(pg: any) {
   try {
-    await pg.waitReady;
-
     // 1. Immutable fold_text helper for name_norm generated column
     try {
       await pg.exec(`

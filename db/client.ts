@@ -44,29 +44,17 @@ if (useRealPostgres) {
 if (!dbInstance) {
   // Use embedded PGlite
   if (!globalForDb.pglite) {
-    const isProductionBuild = process.env.NEXT_PHASE === "phase-production-build";
-    const dataDir = isProductionBuild
-      ? undefined
-      : path.join(process.cwd(), ".data", "pglite");
-
-    if (dataDir) {
+    const dataDir = path.join(process.cwd(), ".data", "pglite");
+    try {
       fs.mkdirSync(path.dirname(dataDir), { recursive: true });
-
-      const requiredFiles = [
-        "PG_VERSION",
-        "global/pg_control",
-        "postgresql.conf",
-        "pg_notify",
-      ];
-      const isValidDataDir =
+      if (
         fs.existsSync(dataDir) &&
-        requiredFiles.every((file) => fs.existsSync(path.join(dataDir, file)));
-
-      if (fs.existsSync(dataDir) && !isValidDataDir) {
-        const backupDir = `${dataDir}.incomplete-${Date.now()}`;
-        fs.renameSync(dataDir, backupDir);
-        console.warn(`[DB] Incomplete PGlite data preserved at ${backupDir}`);
+        !fs.existsSync(path.join(dataDir, "global", "pg_control"))
+      ) {
+        fs.rmSync(dataDir, { recursive: true, force: true });
       }
+    } catch {
+      // Ignore
     }
 
     const pglite = new PGlite(dataDir);
