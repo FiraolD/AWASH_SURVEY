@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function ReportNotFound() {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
@@ -5,12 +7,12 @@ export default function ReportNotFound() {
         <p className="mt-1 text-sm text-slate-500">
           It may have been deleted, or the link is out of date.
         </p>
-        <a
-          href="/reports"
-          className="mt-5 inline-block rounded-md bg-[color:var(--acc)] px-4 py-2 text-sm text-white hover:bg-[color:var(--acc-h)]"
+        <Link
+          href="/am/reports"
+          className="mt-5 inline-block rounded-md bg-teal-700 px-4 py-2 text-sm text-white hover:bg-teal-800"
         >
           Back to reports
-        </a>
+        </Link>
       </div>
     );
   }

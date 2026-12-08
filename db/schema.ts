@@ -2,7 +2,7 @@ import {
     pgTable, pgEnum, varchar, uuid, text, integer, smallint, boolean, jsonb,
     timestamp, date, primaryKey, uniqueIndex, unique, index, bigint,
   } from "drizzle-orm/pg-core";
-  import { sql, InferSelectModel } from "drizzle-orm";
+  import { sql, type InferSelectModel } from "drizzle-orm";
 
 
   

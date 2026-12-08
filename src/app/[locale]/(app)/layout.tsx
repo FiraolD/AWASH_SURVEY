@@ -60,6 +60,7 @@ export default async function AppLayout({
             //canSeeSql={can(role, "sql.run") && env.ALLOW_SQL_CONSOLE}
             labels={{
               reports: messages.nav.reports,
+              analytics: messages.nav.analytics,
               parts: messages.nav.parts,
               users: messages.nav.users,
               audit: messages.audit.title,
@@ -73,14 +74,14 @@ export default async function AppLayout({
 
             <div className="hidden items-center gap-2.5 rounded-full border border-[color:var(--line)] bg-[color:var(--bg)] py-1 pl-1 pr-3 sm:flex">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[color:var(--acc)] text-xs font-semibold text-white">
-                {session.user.name
+                {(session.user.name || session.user.email || "User")
                   .split(" ")
                   .map((p) => p[0])
                   .slice(0, 2)
                   .join("")
                   .toUpperCase()}
               </span>
-              <span className="text-sm font-medium">{session.user.name}</span>
+              <span className="text-sm font-medium">{session.user.name || session.user.email || "User"}</span>
               <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--acc)] ring-1 ring-[color:var(--line-2)]">
                 {session.user.role}
               </span>

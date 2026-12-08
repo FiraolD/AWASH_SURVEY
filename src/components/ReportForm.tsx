@@ -101,25 +101,13 @@ export function ReportForm({
       setHits([]);
       return;
     }
-    // Abort the previous request so a slow, older response can never overwrite a newer one.
-    const ctl = new AbortController();
     const t = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/parts/search?q=${encodeURIComponent(q.trim())}&limit=40`, {
-          signal: ctl.signal,
-        });
-        if (!res.ok) return;
-        const json = await res.json();
-        setHits(json.items ?? []);
-        setActive(0);
-      } catch {
-        /* aborted or offline – ignore */
-      }
+      const res = await fetch(`/api/parts/search?q=${encodeURIComponent(q)}&limit=40`);
+      const json = await res.json();
+      setHits(json.items ?? []);
+      setActive(0);
     }, 140);
-    return () => {
-      clearTimeout(t);
-      ctl.abort();
-    };
+    return () => clearTimeout(t);
   }, [q]);
 
   const [conditionFor, setConditionFor] = useState<
@@ -500,7 +488,7 @@ export function ReportForm({
     if (!header.chassisNo.trim()) e.chassisNo = req;
     if (!header.model.trim()) e.model = req;
     setHeaderErrors(e);
-    return Object.keys(e).length  === 0;
+    return Object.keys(e).length === 0;
   };
 
   const doSaveHeader = () => {
@@ -811,22 +799,20 @@ export function ReportForm({
               <summary className="cursor-pointer text-sm font-semibold text-[color:var(--acc)] hover:underline">
                 {messages.form.addManual}
               </summary>
-              // Inside ReportForm.tsx, find the manual part addition section:
-
-<div className="mt-3 grid grid-cols-2 gap-2">
-  <Input
-    value={custom.en}
-    onChange={(e) => setCustom({ ...custom, en: e.target.value })}
-    placeholder={messages.form.enName}
-    className="font-sans" // English input can use the default sans font
-  />
-  <Input
-    value={custom.am}
-    onChange={(e) => setCustom({ ...custom, am: e.target.value })}
-    placeholder={messages.form.amName}
-    className="font-ethiopic" // Explicitly use Ethiopic font for Amharic
-  />
-</div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Input
+                  value={custom.en}
+                  onChange={(e) => setCustom({ ...custom, en: e.target.value })}
+                  placeholder={messages.form.enName}
+                  className="font-sans"
+                />
+                <Input
+                  value={custom.am}
+                  onChange={(e) => setCustom({ ...custom, am: e.target.value })}
+                  placeholder={messages.form.amName}
+                  className="font-ethiopic"
+                />
+              </div>
               <div className="mt-2 flex gap-2">
                 <Button variant="outline-danger" size="sm" onClick={askCustomReplace}>
                   + {tr("መተኪያ", "Replace")}

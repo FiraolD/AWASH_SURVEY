@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import type { Messages } from "@/lib/i18n";
 
@@ -16,6 +17,13 @@ export function LoginForm({
   error: boolean;
 }) {
   const [showPassword, setShowPassword] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+
+  const fillCredentials = (u: string, p: string) => {
+    setUsername(u);
+    setPassword(p);
+  };
 
   return (
     <div className="w-full max-w-md anim-slide">
@@ -31,15 +39,48 @@ export function LoginForm({
       </div>
 
       <div className="rounded-[var(--r-lg)] border border-[color:var(--line)] bg-white p-8 shadow-[var(--shadow-lg)] sm:p-10">
-        <div className="mb-8">
+        <div className="mb-6">
           <h1 className="text-2xl font-semibold tracking-tight">
             {messages.login.title}
           </h1>
           <p className="mt-1.5 text-sm text-[color:var(--mut)]">
             {locale === "am"
-              ? "ወደ መለያዎ ለመግባት ዝርዝሮችዎን ያስገቡ።"
-              : "Enter your credentials to access the surveyor workspace."}
+              ? "ወደ መለያዎ ለመግባት ዝርዝሮችዎን ያስገቡ ወይም ከታች ካሉት የሙከራ መለያዎች አንዱን ይጫኑ።"
+              : "Enter your credentials or click a demo account below to auto-fill."}
           </p>
+        </div>
+
+        {/* Quick Demo Credentials Autofill Banner */}
+        <div className="mb-6 rounded-xl border border-[color:var(--line-2)] bg-[color:var(--bg)] p-3">
+          <div className="mb-2 text-[11px] font-semibold text-[color:var(--mut)] uppercase tracking-wider">
+            {locale === "am" ? "የሙከራ መለያዎች (Demo Accounts):" : "Demo Accounts (Click to Fill):"}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => fillCredentials("admin", "Insurance123")}
+              className="flex flex-col items-start rounded-lg border border-[color:var(--line-2)] bg-white p-2 text-left transition hover:border-[color:var(--acc)] hover:shadow-xs active:scale-98"
+            >
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[color:var(--acc)]">
+                <span>🛡️</span>
+                <span>System Admin</span>
+              </div>
+              <div className="mt-0.5 text-[11px] text-slate-600 font-mono">admin</div>
+              <div className="text-[10px] text-[color:var(--mut)] font-mono">Insurance123</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => fillCredentials("surveyor", "Surveyor123")}
+              className="flex flex-col items-start rounded-lg border border-[color:var(--line-2)] bg-white p-2 text-left transition hover:border-[color:var(--acc)] hover:shadow-xs active:scale-98"
+            >
+              <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600">
+                <span>📋</span>
+                <span>Surveyor</span>
+              </div>
+              <div className="mt-0.5 text-[11px] text-slate-600 font-mono">surveyor</div>
+              <div className="text-[10px] text-[color:var(--mut)] font-mono">Surveyor123</div>
+            </button>
+          </div>
         </div>
 
         {error && (
@@ -60,7 +101,7 @@ export function LoginForm({
               htmlFor="username"
               className="mb-1.5 block text-xs font-medium text-[color:var(--mut)]"
             >
-              Username
+              Username / Email
             </label>
             <div className="relative">
               <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[color:var(--mut)]">
@@ -74,9 +115,10 @@ export function LoginForm({
                 name="username"
                 type="text"
                 required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
-                autoFocus
-                placeholder="e.g. firaol.d"
+                placeholder="admin or surveyor"
                 className="w-full rounded-[var(--r)] border border-[color:var(--line-2)] bg-white py-2.5 pl-10 pr-3 text-sm placeholder:text-[color:var(--mut)] focus:border-[color:var(--acc)] focus:outline-none focus:ring-2 focus:ring-[color:var(--acc-ring)] transition-shadow"
               />
             </div>
@@ -102,6 +144,8 @@ export function LoginForm({
                 name="password"
                 type={showPassword ? "text" : "password"}
                 required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 placeholder="••••••••"
                 className="w-full rounded-[var(--r)] border border-[color:var(--line-2)] bg-white py-2.5 pl-10 pr-11 text-sm placeholder:text-[color:var(--mut)] focus:border-[color:var(--acc)] focus:outline-none focus:ring-2 focus:ring-[color:var(--acc-ring)] transition-shadow"
@@ -137,7 +181,7 @@ export function LoginForm({
             {locale === "am" ? "ቋንቋ" : "Language"}:
           </span>
           <div className="inline-flex overflow-hidden rounded-md border border-[color:var(--line-2)] bg-white">
-            <a
+            <Link
               href="/en/login"
               className={
                 "px-3 py-1 text-xs font-medium transition-colors " +
@@ -147,8 +191,8 @@ export function LoginForm({
               }
             >
               English
-            </a>
-            <a
+            </Link>
+            <Link
               href="/am/login"
               className={
                 "border-l border-[color:var(--line-2)] px-3 py-1 text-xs font-medium transition-colors " +
@@ -158,7 +202,7 @@ export function LoginForm({
               }
             >
               አማርኛ
-            </a>
+            </Link>
           </div>
         </div>
       </div>

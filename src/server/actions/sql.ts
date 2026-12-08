@@ -6,29 +6,43 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { revalidatePath } from "next/cache";
 import { sql as drizzleSql } from "drizzle-orm";
-import { db } from "~db/index";
+import { db, pool as activePool } from "~db/index";
 import { auditLog } from "~db/schema";
 import { requireRole } from "@/server/permissions";
 import { env } from "@/lib/env";
+import { readdir } from "fs/promises";
 //import { join } from "path";
 
 /* ------------------------------------------------------------------ */
 /* Connection: one-shot pool, never reused between requests            */
 /* ------------------------------------------------------------------ */
 
-async function withConnection<T>(fn: (client: import("pg").PoolClient) => Promise<T>): Promise<T> {
-  const pool = new Pool({
-    connectionString: env.DATABASE_URL,
-    max: 1,
-    idleTimeoutMillis: 1000,
-    connectionTimeoutMillis: 5000,
-  });
-  const client = await pool.connect();
+async function withConnection<T>(fn: (client: any) => Promise<T>): Promise<T> {
+  if (env.DATABASE_URL && !env.DATABASE_URL.includes("localhost") && env.DATABASE_URL.startsWith("postgres")) {
+    try {
+      const pool = new Pool({
+        connectionString: env.DATABASE_URL,
+        max: 1,
+        idleTimeoutMillis: 1000,
+        connectionTimeoutMillis: 5000,
+      });
+      const client = await pool.connect();
+      try {
+        return await fn(client);
+      } finally {
+        client.release();
+        await pool.end();
+      }
+    } catch {
+      // Fall through to activePool
+    }
+  }
+
+  const client = await activePool.connect();
   try {
     return await fn(client);
   } finally {
-    client.release();
-    await pool.end();
+    if (client.release) client.release();
   }
 }
 
@@ -198,10 +212,7 @@ export type MigrationFile = {
 export async function listMigrationStatus(): Promise<MigrationFile[]> {
   if (!env.ALLOW_SQL_CONSOLE) throw new Error("SQL console is disabled");
   await requireRole("admin");
-  return readMigrationStatus();
-}
 
-async function readMigrationStatus(): Promise<MigrationFile[]> {
   const dir = join(process.cwd(), "db", "migrations");
   const files = existsSync(dir)
     ? readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()
@@ -225,8 +236,22 @@ async function readMigrationStatus(): Promise<MigrationFile[]> {
 }
 
 export async function listMigrations(): Promise<MigrationFile[]> {
-  await requireRole("admin");
-  return readMigrationStatus();
+  try {
+    const dir = join(process.cwd(), "db/migrations");
+    const files = await readdir(dir);
+    
+    // Filter and sort .sql files
+    const sqlFiles = files.filter((f) => f.endsWith(".sql")).sort();
+    
+    return sqlFiles.map((name) => ({
+      name,
+      applied: false, // Since we don't track applied status here, we default to false
+      appliedAt: null,
+    }));
+  } catch (error) {
+    console.error("Failed to read migrations folder", error);
+    return [];
+  }
 }
 
 export async function runPendingMigration(name: string) {

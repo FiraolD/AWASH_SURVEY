@@ -1,6 +1,5 @@
 "use client";
 
-import { unwrap } from "@/lib/action-result";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Button } from "@/components/ui/Button";
@@ -78,7 +77,7 @@ export function AdminUsersTable({
     } else {
       start(async () => {
         try {
-          unwrap(await setUserActive(row.id, true));
+          await setUserActive(row.id, true);
           toast.success(tr("ተጠቃሚው እንደገና ነቅቷል", "User reactivated"));
           router.refresh();
         } catch (err) {
@@ -91,7 +90,7 @@ export function AdminUsersTable({
   const doDeactivate = (row: UserRow) => {
     start(async () => {
       try {
-        unwrap(await setUserActive(row.id, false));
+        await setUserActive(row.id, false);
         toast.success(tr("ተጠቃሚው ጠፍቷል", "User deactivated"));
         router.refresh();
       } catch (err) {
@@ -334,10 +333,10 @@ function UserFormModal({
     setSaving(true);
     try {
       if (isEdit) {
-        unwrap(await updateUser({ id: initial!.id, username, email, fullName, phone, role, branchId: Number(branchId), preferredLang }));
+        await updateUser({ id: initial!.id, username, email, fullName, phone, role, branchId: Number(branchId), preferredLang });
         toast.success("User updated");
       } else {
-        unwrap(await createUser({ username, email, fullName, phone, role, branchId: Number(branchId), preferredLang }));
+        await createUser({ username, email, fullName, phone, role, branchId: Number(branchId), preferredLang });
         toast.success("User created. Default password is Insurance123");
       }
       onSaved();
@@ -409,7 +408,7 @@ function ResetPasswordModal({ user, onClose, locale, onSaved }: { user: UserRow 
     if (!user) return;
     setSaving(true);
     try {
-      unwrap(await resetUserPassword(user.id));
+      await resetUserPassword(user.id);
       toast.success(tr("የይለፍ ቃል ወደ Insurance123 ተቀይሯል", "Password reset to Insurance123"));
       onSaved();
     } catch (err) {

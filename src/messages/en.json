@@ -17,6 +17,7 @@
     },
     "nav": {
       "reports": "Reports",
+      "analytics": "Analytics",
       "admin": "Admin",
       "parts": "Parts",
       "users": "Users",

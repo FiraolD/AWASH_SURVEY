@@ -15,7 +15,7 @@
       "print": "Print / Save as PDF",
       "logout": "Sign out"
     },
-    "nav": { "reports": "Reports", "admin": "Admin", "parts": "Parts", "users": "Users", "branches": "Branches", "customParts": "Custom parts" },
+    "nav": { "reports": "Reports", "analytics": "Xiinxala", "admin": "Admin", "parts": "Parts", "users": "Users", "branches": "Branches", "customParts": "Custom parts" },
     "login": { "title": "Sign in", "email": "Email", "password": "Password", "submit": "Sign in", "error": "Invalid credentials" },
     "reports": { "list": "Reports", "new": "New report", "filter": "Filter", "plate": "Plate", "chassis": "Chassis", "status": "Status", "empty": "No reports yet" },
     "form": {

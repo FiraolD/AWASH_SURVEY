@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { changePassword } from "@/server/actions/auth";
 import { signOut } from "next-auth/react";
@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Input, Field } from "@/components/ui/Input";
 import { toast } from "@/components/ui/Toast";
 
-export default function ChangePasswordPage({ params }: { params: { locale: string } }) {
+export default function ChangePasswordPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = use(params);
   const router = useRouter();
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -24,7 +25,7 @@ export default function ChangePasswordPage({ params }: { params: { locale: strin
       await changePassword(newPassword);
       toast.success("Password changed successfully!");
       // Force logout to refresh the JWT token with the new session state
-      await signOut({ callbackUrl: `/${params.locale}/login` });
+      await signOut({ callbackUrl: `/${locale}/login` });
     } catch (err) {
       toast.error("Failed to change password");
       setSaving(false);

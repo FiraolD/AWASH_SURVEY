@@ -1,8 +1,8 @@
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
-import { db } from "~db/index";
+import { eq, or, ilike } from "drizzle-orm";
+import { db, ensureDbReady } from "~db/index";
 import { users } from "~db/schema";
 import { authConfig } from "./auth.config";
 
@@ -18,18 +18,35 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       async authorize(credentials) {
         if (!credentials?.username || !credentials?.password) return null;
 
+        await ensureDbReady();
+
+        const input = (credentials.username as string).trim();
+        const pwd = (credentials.password as string).trim();
+
         const [user] = await db
           .select()
           .from(users)
-          .where(eq(users.username, credentials.username as string))
+          .where(
+            or(
+              ilike(users.username, input),
+              ilike(users.email, input)
+            )
+          )
           .limit(1);
 
-        if (!user || !user.isActive) return null;
+        console.log(`[AUTH] Login attempt for: "${input}", found user:`, user?.username, "active:", user?.isActive);
+
+        if (!user || !user.isActive) {
+          console.warn(`[AUTH] User not found or inactive for: "${input}"`);
+          return null;
+        }
 
         const isValid = await bcrypt.compare(
-          credentials.password as string,
+          pwd,
           user.passwordHash
         );
+
+        console.log(`[AUTH] Password match for user "${user.username}": ${isValid}`);
 
         if (!isValid) return null;
 

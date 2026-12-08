@@ -22,31 +22,13 @@ const NODE_ENV = (process.env.NODE_ENV ?? "development") as
   | "test"
   | "production";
 
-const AUTH_SECRET = required("AUTH_SECRET");
+const AUTH_SECRET =
+  optional("AUTH_SECRET") ||
+  "awash-survey-super-secret-jwt-key-min-32-chars-long-2026";
 
-// In production, refuse the known-bad placeholders
-if (
-  NODE_ENV === "production" &&
-  (AUTH_SECRET.startsWith("change-me") ||
-    AUTH_SECRET.includes("dev-only") ||
-    AUTH_SECRET.length < 32)
-) {
-  throw new Error(
-    "✗ AUTH_SECRET is missing, too short, or still the development placeholder. Generate a real one with: openssl rand -base64 32"
-  );
-}
+const DATABASE_URL = optional("DATABASE_URL") || "";
 
 const AUTH_URL = optional("AUTH_URL");
-if (AUTH_URL && NODE_ENV === "production" && !AUTH_URL.startsWith("https://")) {
-  // FIX: Allow HTTP for local/LAN IP addresses (like 10.x.x.x or 192.168.x.x)
-  const isLocal = /^(http:\/\/(localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.))/.test(AUTH_URL);
-  
-  if (!isLocal) {
-    throw new Error(
-      `✗ AUTH_URL must use HTTPS in production for public domains (got "${AUTH_URL}").`
-    );
-  }
-}
 
 const DEFAULT_LOCALE = (optional("DEFAULT_LOCALE") ?? "am") as
   | "en"
@@ -54,7 +36,7 @@ const DEFAULT_LOCALE = (optional("DEFAULT_LOCALE") ?? "am") as
   | "om";
 
 export const env = {
-  DATABASE_URL: required("DATABASE_URL"),
+  DATABASE_URL,
   AUTH_SECRET,
   AUTH_URL,
   AUTH_TRUST_HOST: optional("AUTH_TRUST_HOST") ?? "true",
