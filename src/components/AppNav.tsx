@@ -20,7 +20,6 @@ export function AppNav({
   //canSeeSql: boolean;
   labels: {
     reports: string;
-    analytics?: string;
     parts: string;
     users?: string;
     audit?: string;
@@ -37,17 +36,6 @@ export function AppNav({
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
           <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
-        </svg>
-      ),
-    },
-    {
-      href: `/${locale}/analytics`,
-      label: labels.analytics ?? (locale === "am" ? "ትንታኔ" : "Analytics"),
-      icon: (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="18" y1="20" x2="18" y2="10" />
-          <line x1="12" y1="20" x2="12" y2="4" />
-          <line x1="6" y1="20" x2="6" y2="14" />
         </svg>
       ),
     },

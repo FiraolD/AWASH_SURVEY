@@ -3,7 +3,6 @@ import Link from "next/link";
 import { auth } from "@/server/auth";
 import { getLocale, getMessages, isLocale, type Locale } from "@/lib/i18n";
 import { can } from "@/server/permissions";
-import { env } from "@/lib/env";
 import { LangSwitch } from "@/components/LangSwitch";
 import { SignOutButton } from "@/components/SignOutButton";
 import { AppNav } from "@/components/AppNav";
@@ -60,7 +59,6 @@ export default async function AppLayout({
             //canSeeSql={can(role, "sql.run") && env.ALLOW_SQL_CONSOLE}
             labels={{
               reports: messages.nav.reports,
-              analytics: messages.nav.analytics,
               parts: messages.nav.parts,
               users: messages.nav.users,
               audit: messages.audit.title,

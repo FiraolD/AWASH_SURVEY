@@ -36,7 +36,33 @@ export async function listPartsAdmin(limit = 200) {
 export async function listUnmatchedCustomParts() {
   const rows = await db.execute<{
     en: string | null; am: string | null; times_used: number; last_used: string | null;
-  }>(sql`SELECT en, am, times_used, last_used FROM v_custom_items_unmatched LIMIT 500`);
+  }>(sql`
+    SELECT
+      names->>'en' AS en,
+      names->>'am' AS am,
+      count(*)::int AS times_used,
+      max(created_at)::text AS last_used
+    FROM report_items ri
+    WHERE ri.part_id IS NULL
+      AND NOT EXISTS (
+        SELECT 1
+        FROM part_translations pt
+        JOIN parts p ON p.id = pt.part_id
+        WHERE (
+          pt.lang = 'en'
+          AND NULLIF(trim(ri.names->>'en'), '') IS NOT NULL
+          AND lower(regexp_replace(trim(pt.name), '\s+', ' ', 'g')) =
+              lower(regexp_replace(trim(ri.names->>'en'), '\s+', ' ', 'g'))
+        ) OR (
+          pt.lang = 'am'
+          AND NULLIF(trim(ri.names->>'am'), '') IS NOT NULL
+          AND lower(regexp_replace(trim(pt.name), '\s+', ' ', 'g')) =
+              lower(regexp_replace(trim(ri.names->>'am'), '\s+', ' ', 'g'))
+        )
+      )
+    GROUP BY ri.names->>'en', ri.names->>'am'
+    LIMIT 500
+  `);
   return rows.rows.map((r) => ({
     en: r.en, am: r.am, timesUsed: r.times_used, lastUsed: r.last_used,
   }));

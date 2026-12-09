@@ -4,6 +4,7 @@ const nextConfig = {
   // Basics
   // ---------------------------------------------------------------
   output: "standalone",
+  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
@@ -29,7 +30,6 @@ const nextConfig = {
     "@react-pdf/renderer",
     "pdfkit",
     "bcryptjs",
-    "@electric-sql/pglite",
     "pg",
   ],
 

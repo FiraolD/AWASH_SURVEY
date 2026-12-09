@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { getLocale, getMessages } from "@/lib/i18n";
-import { listReportsPaged, getReportsSummaryStats } from "@/server/queries/reports";
+import { listReportsPaged } from "@/server/queries/reports";
 import { listBranches } from "@/server/queries/branches";
 import { auth } from "@/server/auth";
 import { Button } from "@/components/ui/Button";
 import { Pagination } from "@/components/ui/Pagination";
 import { ReportsFilterBar } from "@/components/ReportsFilterBar";
-import { ReportsSummaryDashboard } from "@/components/ReportsSummaryDashboard";
 
 export default async function ReportsPage({
   params,
@@ -19,7 +18,6 @@ export default async function ReportsPage({
   const sp = await searchParams;
   const messages = getMessages(await getLocale());
   const session = await auth();
-  const branches = await listBranches();
 
   // Safely extract the role and check if user is Admin or Supervisor
   const role = session?.user?.role;
@@ -28,7 +26,7 @@ export default async function ReportsPage({
 
   const pageSize = sp.size ? Number(sp.size) : 10;
 
-  const [{ rows, total, page }, summaryStats] = await Promise.all([
+  const [{ rows, total, page }, branches] = await Promise.all([
     listReportsPaged({
       plate: sp.plate,
       chassis: sp.chassis,
@@ -40,7 +38,7 @@ export default async function ReportsPage({
       page: sp.page ? Number(sp.page) : 1,
       pageSize,
     }),
-    getReportsSummaryStats(surveyorId),
+    listBranches(),
   ]);
 
   const statusStyles: Record<string, string> = {
@@ -85,8 +83,6 @@ export default async function ReportsPage({
           </Button>
         </Link>
       </header>
-
-      <ReportsSummaryDashboard stats={summaryStats} locale={locale} />
 
       <ReportsFilterBar branches={branches} messages={messages} />
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
-import { db, ensureDbReady } from "~db/index";
+import { db } from "~db/index";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -9,13 +9,6 @@ export async function GET() {
   const start = Date.now();
   const checks: Record<string, string> = {};
   let ok = true;
-
-  // Ensure DB init is done
-  try {
-    await ensureDbReady();
-  } catch {
-    // ignore
-  }
 
   // 1. DB connectivity + round-trip
   try {

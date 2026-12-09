@@ -1,3 +1,3 @@
 import "server-only";
-export { db, pool, schema, ensureDbReady } from "./client";
+export { db, pool, schema } from "./client";
 export type { DB } from "./client";

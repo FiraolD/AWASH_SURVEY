@@ -129,10 +129,55 @@ async function getUnmatchedItemsForMatching(executor: DbExecutor = db) {
   return executor
     .select({
       id: reportItems.id,
+      reportId: reportItems.reportId,
       names: reportItems.names,
     })
     .from(reportItems)
-    .where(isNull(reportItems.partId));
+      .where(
+        and(
+          isNull(reportItems.partId),
+          sql`NOT EXISTS (
+            SELECT 1
+            FROM part_translations pt
+            JOIN parts p ON p.id = pt.part_id
+            WHERE (
+              pt.lang = 'en'
+              AND NULLIF(trim(report_items.names->>'en'), '') IS NOT NULL
+              AND lower(regexp_replace(trim(pt.name), '\s+', ' ', 'g')) =
+                  lower(regexp_replace(trim(report_items.names->>'en'), '\s+', ' ', 'g'))
+            ) OR (
+              pt.lang = 'am'
+              AND NULLIF(trim(report_items.names->>'am'), '') IS NOT NULL
+              AND lower(regexp_replace(trim(pt.name), '\s+', ' ', 'g')) =
+                  lower(regexp_replace(trim(report_items.names->>'am'), '\s+', ' ', 'g'))
+            )
+          )`,
+        ),
+      );
+}
+
+async function lockDraftUnmatchedItemIds(
+  tx: Tx,
+  itemIds: string[],
+): Promise<Set<string>> {
+  if (itemIds.length === 0) return new Set();
+  const itemIdList = sql.join(
+    itemIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+
+  const rows = await tx.execute<{ id: string }>(sql`
+    SELECT ri.id
+    FROM report_items ri
+    JOIN survey_reports sr ON sr.id = ri.report_id
+    WHERE ri.id IN (${itemIdList})
+      AND ri.part_id IS NULL
+      AND sr.status = 'draft'
+    ORDER BY sr.id, ri.id
+    FOR UPDATE OF sr, ri
+  `);
+
+  return new Set(rows.rows.map((row) => row.id));
 }
 
 function doesUnmatchedItemMatch(
@@ -202,6 +247,13 @@ export async function promoteCustomPartTx(
   const matchingUnmatched = unmatchedRows.filter((r) =>
     doesUnmatchedItemMatch(r.names ?? {}, targetEnNorm, targetAmNorm),
   );
+  const linkableItemIds = await lockDraftUnmatchedItemIds(
+    tx,
+    matchingUnmatched.map((row) => row.id),
+  );
+  const linkableUnmatched = matchingUnmatched.filter((row) =>
+    linkableItemIds.has(row.id),
+  );
 
   // Merge any additional translations discovered on matching unmatched rows
   for (const row of matchingUnmatched) {
@@ -229,7 +281,7 @@ export async function promoteCustomPartTx(
       validActorId = actorExists ? actorExists.id : null;
     }
 
-    const initialUsageCount = Math.max(1, matchingUnmatched.length + extraCount);
+    const initialUsageCount = Math.max(1, linkableUnmatched.length + extraCount);
 
     const [createdPart] = await tx
       .insert(parts)
@@ -249,7 +301,7 @@ export async function promoteCustomPartTx(
       .update(parts)
       .set({
         isActive: true,
-        usageCount: sql`${parts.usageCount} + ${matchingUnmatched.length + extraCount}`,
+        usageCount: sql`${parts.usageCount} + ${linkableUnmatched.length + extraCount}`,
         updatedAt: new Date(),
       })
       .where(eq(parts.id, partId));
@@ -281,7 +333,7 @@ export async function promoteCustomPartTx(
   }
 
   // Link all matching unmatched report_items to this catalog part
-  for (const item of matchingUnmatched) {
+  for (const item of linkableUnmatched) {
     const nextItemNames: Record<string, string> = { ...mergedNames };
     for (const [lang, val] of Object.entries(item.names ?? {})) {
       if (val?.trim() && !nextItemNames[lang]) {
@@ -301,7 +353,7 @@ export async function promoteCustomPartTx(
     id: partId,
     names: mergedNames,
     created,
-    linkedCount: matchingUnmatched.length,
+    linkedCount: linkableUnmatched.length,
   };
 }
 

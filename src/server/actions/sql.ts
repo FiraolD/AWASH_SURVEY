@@ -18,7 +18,7 @@ import { readdir } from "fs/promises";
 /* ------------------------------------------------------------------ */
 
 async function withConnection<T>(fn: (client: any) => Promise<T>): Promise<T> {
-  if (env.DATABASE_URL && !env.DATABASE_URL.includes("localhost") && env.DATABASE_URL.startsWith("postgres")) {
+  if (env.DATABASE_URL.startsWith("postgres")) {
     try {
       const pool = new Pool({
         connectionString: env.DATABASE_URL,

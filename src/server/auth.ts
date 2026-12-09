@@ -2,7 +2,7 @@ import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { eq, or, ilike } from "drizzle-orm";
-import { db, ensureDbReady } from "~db/index";
+import { db } from "~db/index";
 import { users } from "~db/schema";
 import { authConfig } from "./auth.config";
 
@@ -17,8 +17,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
       async authorize(credentials) {
         if (!credentials?.username || !credentials?.password) return null;
-
-        await ensureDbReady();
 
         const input = (credentials.username as string).trim();
         const pwd = (credentials.password as string).trim();
